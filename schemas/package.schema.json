@@ -1,0 +1,572 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://open3dflow.org/schemas/package/v1.0.0",
+  "title": "Open3DFlow Package",
+  "description": "Open3DFlow package archive format. Wraps a core document with optional workspace state, history snapshots, and external assets.",
+  "type": "object",
+  "required": ["format", "schemaVersion", "document"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "open3dflow-package",
+      "description": "Package kind discriminator."
+    },
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Open3DFlow package schema version."
+    },
+    "generator": {
+      "$ref": "#/definitions/Generator"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "document": {
+      "$ref": "#/definitions/CoreDocument"
+    },
+    "workspace": {
+      "$ref": "#/definitions/Workspace"
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/HistoryEntry"
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Asset"
+      }
+    },
+    "extensions": {
+      "$ref": "#/definitions/Extensions"
+    }
+  },
+  "definitions": {
+    "Identifier": {
+      "type": "string",
+      "minLength": 1
+    },
+    "SemVer": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "NamespaceKey": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$"
+    },
+    "Vec3": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      }
+    },
+    "Extensions": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/definitions/NamespaceKey"
+      },
+      "additionalProperties": true
+    },
+    "Style": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "fill": { "type": "string" },
+        "stroke": { "type": "string" },
+        "strokeWidth": { "type": "number", "minimum": 0 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "label": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "materialHint": { "type": "string" }
+      }
+    },
+    "Generator": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "$ref": "#/definitions/SemVer"
+        }
+      }
+    },
+    "NodeSize": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number", "exclusiveMinimum": 0 },
+        "y": { "type": "number", "exclusiveMinimum": 0 },
+        "z": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "Port": {
+      "type": "object",
+      "required": ["id", "direction"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/Identifier" },
+        "label": { "type": "string" },
+        "direction": {
+          "type": "string",
+          "enum": ["in", "out", "bidirectional"]
+        },
+        "side": {
+          "type": "string",
+          "enum": ["+x", "-x", "+y", "-y", "+z", "-z"]
+        },
+        "offset": {
+          "$ref": "#/definitions/Vec3"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "extensions": {
+          "$ref": "#/definitions/Extensions"
+        }
+      }
+    },
+    "Layer": {
+      "type": "object",
+      "required": ["id", "label", "order"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/Identifier" },
+        "label": { "type": "string" },
+        "order": { "type": "number" },
+        "visible": { "type": "boolean" },
+        "locked": { "type": "boolean" },
+        "style": { "$ref": "#/definitions/Style" },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "extensions": {
+          "$ref": "#/definitions/Extensions"
+        }
+      }
+    },
+    "Node": {
+      "type": "object",
+      "required": ["id", "type", "label", "layer", "shapeRef"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/Identifier" },
+        "type": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" },
+        "layer": { "$ref": "#/definitions/Identifier" },
+        "shapeRef": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+\\/[a-z0-9-]+$"
+        },
+        "fallbackShapeRef": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+\\/[a-z0-9-]+$"
+        },
+        "size": { "$ref": "#/definitions/NodeSize" },
+        "ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Port"
+          }
+        },
+        "style": { "$ref": "#/definitions/Style" },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "extensions": {
+          "$ref": "#/definitions/Extensions"
+        }
+      }
+    },
+    "EndpointRef": {
+      "type": "object",
+      "required": ["node"],
+      "additionalProperties": false,
+      "properties": {
+        "node": { "$ref": "#/definitions/Identifier" },
+        "port": { "$ref": "#/definitions/Identifier" }
+      }
+    },
+    "Routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "controlPoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Vec3"
+          }
+        },
+        "hint": {
+          "type": "string"
+        }
+      }
+    },
+    "Edge": {
+      "type": "object",
+      "required": ["id", "source", "target"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/Identifier" },
+        "type": { "type": "string" },
+        "source": { "$ref": "#/definitions/EndpointRef" },
+        "target": { "$ref": "#/definitions/EndpointRef" },
+        "label": { "type": "string" },
+        "directed": { "type": "boolean" },
+        "style": { "$ref": "#/definitions/Style" },
+        "routing": { "$ref": "#/definitions/Routing" },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "extensions": {
+          "$ref": "#/definitions/Extensions"
+        }
+      }
+    },
+    "Group": {
+      "type": "object",
+      "required": ["id", "type", "members"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/Identifier" },
+        "type": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Identifier"
+          }
+        },
+        "style": { "$ref": "#/definitions/Style" },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "extensions": {
+          "$ref": "#/definitions/Extensions"
+        }
+      }
+    },
+    "AnnotationAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "node": { "$ref": "#/definitions/Identifier" },
+        "edge": { "$ref": "#/definitions/Identifier" },
+        "group": { "$ref": "#/definitions/Identifier" }
+      }
+    },
+    "Annotation": {
+      "type": "object",
+      "required": ["id", "type", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/Identifier" },
+        "type": { "type": "string", "minLength": 1 },
+        "text": { "type": "string" },
+        "anchor": { "$ref": "#/definitions/AnnotationAnchor" },
+        "style": { "$ref": "#/definitions/Style" },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "extensions": {
+          "$ref": "#/definitions/Extensions"
+        }
+      }
+    },
+    "Transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "position": { "$ref": "#/definitions/Vec3" },
+        "rotation": { "$ref": "#/definitions/Vec3" },
+        "scale": { "$ref": "#/definitions/Vec3" }
+      }
+    },
+    "TransformMap": {
+      "type": "object",
+      "propertyNames": {
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/Transform"
+      }
+    },
+    "LayoutRef": {
+      "type": "object",
+      "required": ["algorithm"],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+\\/[a-z0-9-]+$"
+        },
+        "version": {
+          "$ref": "#/definitions/SemVer"
+        }
+      }
+    },
+    "Camera": {
+      "type": "object",
+      "required": ["projection", "position", "target"],
+      "additionalProperties": false,
+      "properties": {
+        "projection": {
+          "type": "string",
+          "enum": ["perspective", "orthographic"]
+        },
+        "position": { "$ref": "#/definitions/Vec3" },
+        "target": { "$ref": "#/definitions/Vec3" },
+        "fov": { "type": "number", "exclusiveMinimum": 0 },
+        "zoom": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "View": {
+      "type": "object",
+      "required": ["id", "camera"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/Identifier" },
+        "label": { "type": "string" },
+        "camera": { "$ref": "#/definitions/Camera" }
+      }
+    },
+    "Scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "coordinateSystem": {
+          "type": "string",
+          "enum": ["right-handed-y-up"]
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["world"]
+        },
+        "layout": {
+          "$ref": "#/definitions/LayoutRef"
+        },
+        "nodeTransforms": {
+          "$ref": "#/definitions/TransformMap"
+        },
+        "layerTransforms": {
+          "$ref": "#/definitions/TransformMap"
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/View"
+          }
+        },
+        "extensions": {
+          "$ref": "#/definitions/Extensions"
+        }
+      }
+    },
+    "CoreDocument": {
+      "type": "object",
+      "required": ["format", "schemaVersion", "document"],
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "open3dflow-core"
+        },
+        "schemaVersion": {
+          "$ref": "#/definitions/SemVer"
+        },
+        "generator": {
+          "$ref": "#/definitions/Generator"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "document": {
+          "type": "object",
+          "required": ["layers", "nodes", "edges", "groups", "annotations"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/definitions/Identifier" },
+            "title": { "type": "string" },
+            "description": { "type": "string" },
+            "metadata": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "layers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Layer"
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "maxItems": 10000,
+              "items": {
+                "$ref": "#/definitions/Node"
+              }
+            },
+            "edges": {
+              "type": "array",
+              "maxItems": 50000,
+              "items": {
+                "$ref": "#/definitions/Edge"
+              }
+            },
+            "groups": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Group"
+              }
+            },
+            "annotations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Annotation"
+              }
+            },
+            "extensions": {
+              "$ref": "#/definitions/Extensions"
+            }
+          }
+        },
+        "scene": {
+          "$ref": "#/definitions/Scene"
+        },
+        "extensions": {
+          "$ref": "#/definitions/Extensions"
+        }
+      }
+    },
+    "Workspace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "activeViewId": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "theme": {
+          "type": "string"
+        },
+        "editorHints": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "selection": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "nodes": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Identifier"
+              }
+            },
+            "edges": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Identifier"
+              }
+            },
+            "groups": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Identifier"
+              }
+            }
+          }
+        },
+        "extensions": {
+          "$ref": "#/definitions/Extensions"
+        }
+      }
+    },
+    "HistoryEntry": {
+      "type": "object",
+      "required": ["id", "createdAt", "document"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "document": {
+          "$ref": "#/definitions/CoreDocument"
+        },
+        "extensions": {
+          "$ref": "#/definitions/Extensions"
+        }
+      }
+    },
+    "Asset": {
+      "type": "object",
+      "required": ["id", "kind", "uri"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Identifier"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["icon", "texture", "font", "shape-pack", "other"]
+        },
+        "uri": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "integrity": {
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "extensions": {
+          "$ref": "#/definitions/Extensions"
+        }
+      }
+    }
+  }
+}
